@@ -1,33 +1,44 @@
 # Arena Memory Allocator
 
-A high-performance, linear memory allocator implemented in C++. This allocator is designed for scenarios requiring rapid allocation and deallocation of a large number of objects, such as game engine particle systems or real-time simulation buffers.
+A high-performance linear (arena) memory allocator implemented in **C++17**. Designed for workloads requiring rapid allocation and bulk deallocation of many objects, such as game engine particle systems or real-time simulation buffers.
 
 ## Features
 
-* **Linear Allocation**: O(1) allocation time by incrementing an internal offset pointer.
-* **Instant Deallocation**: O(1) reset capability to clear the entire buffer.
-* **Memory Alignment**: Automatic padding calculation to ensure data alignment safety across different CPU architectures.
-* **Type Safety**: Utilizes variadic templates and placement new for safe object construction.
-* **Reduced Fragmentation**: Eliminates heap fragmentation by utilizing a contiguous memory block.
+- **Linear Allocation**: $O(1)$ allocation time by advancing an internal byte offset pointer.
+- **Instant Deallocation**: $O(1)$ `reset()` to reclaim the entire buffer at once.
+- **Memory Alignment**: Automatic padding calculation using `alignof(std::max_align_t)` (or custom alignment).
+- **Reduced Fragmentation**: Uses a single contiguous memory block instead of repeated heap calls.
 
-## Technical Overview
+## Files
 
-The Arena Allocator pre-allocates a single contiguous block of memory from the system heap. When an allocation request is made, the allocator provides a pointer to the current offset and advances it by the requested size plus any necessary padding for alignment.
+- `LinearAllocator.cpp` — Core `ArenaAllocator` implementation.
+- `LinearUseCase.cpp` — `ArenaAllocator` + placement-new `construct<T>()` helper and benchmark comparing arena vs. standard `new`/`delete`.
 
-### Performance Comparison
+## Prerequisites
 
-In benchmarks involving the creation and destruction of 100,000 objects, the Arena Allocator typically performs 10x to 20x faster than standard heap allocation (`new`/`delete`). This is due to the elimination of expensive system calls and improved CPU cache locality.
+- A **C++17** compiler (`g++`, `clang++`, or MSVC) because the allocator uses `std::byte`.
 
-## Usage
+## Build & Run
 
-### Basic Allocation
+```bash
+# 1. Clone the repository
+git clone https://github.com/Ali-HF/Memory-Allocator.git
+cd Memory-Allocator
+
+# 2. Compile and run the benchmark (C++17 required)
+g++ -std=c++17 -O2 LinearUseCase.cpp -o arena_benchmark
+./arena_benchmark
+```
+
+## Usage Example
 
 ```cpp
-// Initialize with 1MB of memory
+// Initialize a 1 MB arena
 ArenaAllocator arena(1024 * 1024);
 
-// Construct an object within the arena
+// Construct an object inside the arena
 Particle* p = construct<Particle>(arena, 1.0f, 2.0f);
 
-// Reset the arena for reuse
+// Reset the entire arena for reuse in O(1)
 arena.reset();
+```
